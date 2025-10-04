@@ -32,7 +32,7 @@ function rcountf(){
     else if(players[i-1]==player2&&players[i+1]==player2){box_number=i;}
     else if(players[i+2]==player2&&players[i+1]==player2){box_number=i;}
     else{
-      box_number=Math.floor(Math.random()*8);
+      box_number=Math.floor(Math.random()*9);
     }
   }
   if(players[box_number]==""){
