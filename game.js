@@ -25,7 +25,7 @@ function rplay(){
 function rcountf(){
   check_draw();
   if(flag==0){
-  box_number=Math.floor(Math.random()*8);
+  box_number=Math.floor(Math.random()*9);//changed from 8 to 9
   for(var i=0;i<9;i++){
     // little difficulty level
     if(players[i]==player2&&players[i+1]==player2){box_number=i+2;}
