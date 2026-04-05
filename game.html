@@ -1,28 +1,113 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
-  <head>
-    <meta charset="utf-8">
-    <title>Tic Tac Toe</title>
-    <link rel="stylesheet" href="game.css">
-  </head>
-  <body>
-    <h1 style="font-size:30px;font-family:cursive;text-align:center;">Tic Tac Toe</h1>
-    <div id="winner" style="visibility:hidden;">X has won the game</div>
-    <button class="button" type="button" name="button" onclick="reset()">Restart</button>
-    <button class="auto-player" type="button" name="button" onclick="rplay()">Play with Robot</button>
-    <div class="Game-Container">
-      <div class="type1" id="0" onclick="playerturn(this.id)"></div>
-      <div class="type1" id="1" style="left:710px;border-color:blue;" onclick="playerturn(this.id)"></div>
-      <div class="type2" id="2" style="border-color:violet;" onclick="playerturn(this.id)"></div>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tic Tac Toe</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: cursive; background: #1a1a2e; color: white; display: flex; justify-content: center; padding: 2rem; }
+    .wrap { max-width: 420px; width: 100%; }
+    h1 { text-align: center; font-size: 30px; margin-bottom: 1rem; }
+    .status { text-align: center; font-size: 18px; min-height: 28px; margin-bottom: 1rem; color: #f0c040; }
+    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+    .cell { aspect-ratio: 1; background: #16213e; border: 2px solid #0f3460; border-radius: 8px; font-size: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .cell:hover:not(.taken) { background: #0f3460; }
+    .cell.x { color: #4fc3f7; }
+    .cell.o { color: #ef9a9a; }
+    .cell.win { background: #0f3460; border-color: #f0c040; }
+    .btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    button { padding: 10px 20px; border: 2px solid #0f3460; border-radius: 8px; background: #16213e; color: white; font-family: cursive; font-size: 14px; cursor: pointer; }
+    button:hover { background: #0f3460; }
+    button.active { border-color: #f0c040; color: #f0c040; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tic Tac Toe</h1>
+  <div class="status" id="status">X's turn</div>
+  <div class="board" id="board"></div>
+  <div class="btns">
+    <button id="btnPvP" class="active" onclick="setMode('pvp')">2 Players</button>
+    <button id="btnAI" onclick="setMode('ai')">Play with Robot</button>
+    <button onclick="resetGame()">Restart</button>
+  </div>
+</div>
+<script>
+let board = Array(9).fill(''), currentPlayer = 'X', gameOver = false, mode = 'pvp';
+const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 
-      <div class="type1" id="3" style="top:315px;border-color:yellow; "onclick="playerturn(this.id)"></div>
-      <div class="type1" id="4" style="top:315px;left:710px;border-color:red; "onclick="playerturn(this.id)"></div>
-      <div class="type2" id="5" style="top:315px;border-color:violet;" onclick="playerturn(this.id)" ></div>
+function renderBoard() {
+  const el = document.getElementById('board'); el.innerHTML = '';
+  board.forEach((v, i) => {
+    const c = document.createElement('div');
+    c.className = 'cell' + (v ? ' taken ' + v.toLowerCase() : '');
+    c.textContent = v; c.onclick = () => handleClick(i); el.appendChild(c);
+  });
+}
 
-      <div class="type3" id="6" onclick="playerturn(this.id)"></div>
-      <div class="type3" id="7" style="left:710px;padding-left:20px;width:85px;" onclick="playerturn(this.id)"></div>
-      <div class="type4" id="8" onclick="playerturn(this.id)"></div>
-    </div>
-    <script type="text/javascript" src="game.js"></script>
-  </body>
+function checkWinner(b) {
+  for (const [a,c,d] of wins) if (b[a] && b[a]===b[c] && b[a]===b[d]) return b[a];
+  return b.every(x => x) ? 'draw' : null;
+}
+
+function handleClick(i) {
+  if (gameOver || board[i] || (mode==='ai' && currentPlayer==='O')) return;
+  board[i] = currentPlayer;
+  renderBoard();
+  const r = checkWinner(board);
+  if (r) { endGame(r); return; }
+  currentPlayer = currentPlayer==='X' ? 'O' : 'X';
+  document.getElementById('status').textContent = currentPlayer + "'s turn";
+  if (mode==='ai' && currentPlayer==='O') setTimeout(aiMove, 300);
+}
+
+// Minimax Algorithm
+function minimax(b, player) {
+  const r = checkWinner(b);
+  if (r==='O') return { score: 10 };
+  if (r==='X') return { score: -10 };
+  if (r==='draw') return { score: 0 };
+  const moves = [];
+  b.forEach((v, i) => {
+    if (!v) {
+      const nb = [...b]; nb[i] = player;
+      moves.push({ index: i, score: minimax(nb, player==='O'?'X':'O').score });
+    }
+  });
+  return moves.reduce((best, m) => player==='O' ? (m.score>best.score?m:best) : (m.score<best.score?m:best));
+}
+
+function aiMove() {
+  board[minimax(board,'O').index] = 'O';
+  renderBoard();
+  const r = checkWinner(board);
+  if (r) { endGame(r); return; }
+  currentPlayer = 'X';
+  document.getElementById('status').textContent = "X's turn";
+}
+
+function endGame(r) {
+  gameOver = true;
+  for (const [a,c,d] of wins) if (board[a]&&board[a]===board[c]&&board[a]===board[d]) {
+    const cells = document.getElementById('board').children;
+    [a,c,d].forEach(i => cells[i].classList.add('win'));
+  }
+  document.getElementById('status').textContent = r==='draw' ? "It's a draw!" : r + ' wins!';
+}
+
+function resetGame() {
+  board = Array(9).fill(''); currentPlayer = 'X'; gameOver = false;
+  renderBoard(); document.getElementById('status').textContent = "X's turn";
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnPvP').className = m==='pvp'?'active':'';
+  document.getElementById('btnAI').className = m==='ai'?'active':'';
+  resetGame();
+}
+
+renderBoard();
+</script>
+</body>
 </html>
